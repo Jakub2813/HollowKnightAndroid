@@ -229,10 +229,8 @@ object MonoRuntime {
         }.getOrDefault(0L)
         val gb = total / 1024.0 / 1024.0 / 1024.0
         return when {
-            // Unknown is treated as roomy: a device that will not answer the
-            // question is not evidence that it is small, and capping every
-            // such device would slow builds that were never in trouble.
-            total <= 0L || gb >= 7.0 -> Budget(cores, 0)
+            // Low-memory fork: avoid the unrestricted tier, even on 8 GB phones.
+            total <= 0L || gb >= 7.0 -> Budget(cores.coerceAtMost(4), 1024)
             gb >= 5.2 -> Budget(cores.coerceAtMost(4), 1024)
             gb >= 3.2 -> Budget(cores.coerceAtMost(2), 640)
             else -> Budget(1, FLOOR_HEAP_MB)
