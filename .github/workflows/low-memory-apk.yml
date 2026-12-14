@@ -1,7 +1,7 @@
-name: Low Memory APK
+name: Low Memory APK (2 cores)
 on:
   push:
-    branches: [low-memory-2.0.89]
+    branches: [low-memory-2cores-2.0.89]
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,12 +40,12 @@ jobs:
           test -x "$apksigner"
           "$apksigner" verify --verbose build/DualSouls-2.0.89.apk
           mkdir -p output
-          cp build/DualSouls-2.0.89.apk output/DualSouls-2.0.89-LowMemory-4cores.apk
+          cp build/DualSouls-2.0.89.apk output/DualSouls-2.0.89-LowMemory-2cores.apk
           cd output
           sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: DualSouls-2.0.89-LowMemory-4cores
+          name: DualSouls-2.0.89-LowMemory-2cores
           path: output/
           if-no-files-found: error
           retention-days: 14
