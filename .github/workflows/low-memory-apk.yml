@@ -1,0 +1,51 @@
+name: Low Memory APK
+on:
+  push:
+    branches: [low-memory-2.0.89]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build original project container
+        uses: docker/build-push-action@v6
+        with:
+          context: tools/docker
+          file: tools/docker/apk.Dockerfile
+          platforms: linux/amd64
+          tags: silksong-apk:latest
+          load: true
+      - name: Build APK with a separate signing identity
+        run: |
+          set -euo pipefail
+          mkdir -p .ci-cache/unity-player .ci-cache/nuget .ci-cache/build
+          docker run --rm \
+            -v "$PWD:/workspace" \
+            -v "$PWD/.ci-cache/unity-player:/opt/unity-player" \
+            -v "$PWD/.ci-cache/nuget:/root/.nuget/packages" \
+            -v "$PWD/.ci-cache/build:/root/.cache/silksong" \
+            -e GRADLE_DAEMON=0 -e DEBUGGABLE=0 \
+            silksong-apk:latest apk
+          sudo chown -R "$(id -u):$(id -g)" build
+      - name: Verify and rename APK
+        run: |
+          set -euo pipefail
+          test -s build/DualSouls-2.0.89.apk
+          apksigner="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -maxdepth 2 -name apksigner -type f | sort -V | tail -1)"
+          test -x "$apksigner"
+          "$apksigner" verify --verbose build/DualSouls-2.0.89.apk
+          mkdir -p output
+          cp build/DualSouls-2.0.89.apk output/DualSouls-2.0.89-LowMemory-4cores.apk
+          cd output
+          sha256sum *.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DualSouls-2.0.89-LowMemory-4cores
+          path: output/
+          if-no-files-found: error
+          retention-days: 14
