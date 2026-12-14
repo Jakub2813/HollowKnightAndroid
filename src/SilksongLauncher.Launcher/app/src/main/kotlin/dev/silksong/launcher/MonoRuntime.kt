@@ -230,8 +230,7 @@ object MonoRuntime {
         val gb = total / 1024.0 / 1024.0 / 1024.0
         return when {
             // Low-memory fork: avoid the unrestricted tier, even on 8 GB phones.
-            total <= 0L || gb >= 7.0 -> Budget(cores.coerceAtMost(4), 1024)
-            gb >= 5.2 -> Budget(cores.coerceAtMost(4), 1024)
+            total <= 0L || gb >= 5.2 -> Budget(cores.coerceAtMost(2), 640)
             gb >= 3.2 -> Budget(cores.coerceAtMost(2), 640)
             else -> Budget(1, FLOOR_HEAP_MB)
         }
